@@ -5,8 +5,6 @@ import jwt from "jsonwebtoken";
 import bcrypt from "bcrypt";
 import "dotenv/config";
 import User from "./models/user";
-import { request } from "node:http";
-import user from "./models/user";
 
 const server: Express = express();
 const port: number = 3000;
@@ -22,7 +20,7 @@ if(!MONGO_URI || !JWT_SECRET) {
 
 mongoose.connect(MONGO_URI)
 .then(() => server.listen(port, 
-    () => console.log("Connecting to port ${port}")))
+    () => console.log(`Connecting to port ${port}`)))
     .catch((error) => console.log(error));
 
 
@@ -45,7 +43,8 @@ server.post("/register", async(request, response) => {
     try {
         const hashedPass = await bcrypt.hash(password, 10);
         const newUser = new User({username, password: hashedPass});
-        response.status(200).send({message: "User ${username} has been created"});
+        await newUser.save();
+        response.status(200).send({message: `User ${username} has been created`});
     } catch (error) {
         if(error instanceof mongoose.mongo.MongoServerError && error.code === 11000) {
             return response.status(409).send({message: "The username already exists"});
@@ -56,7 +55,7 @@ server.post("/register", async(request, response) => {
 server.post("/login", async(request, response) => {
     const {username, password} = request.body;
     try {
-        const loginUser = await user.findOne({username});
+        const loginUser = await User.findOne({username});
         if (!loginUser) {
             return response.status(400).send({message: "Incorrect username or password"});
         }

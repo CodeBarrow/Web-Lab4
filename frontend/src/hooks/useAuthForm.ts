@@ -25,24 +25,31 @@ export default function useAuthForm(mode: AuthMode) {
         setLoading(true);
         setPostResponse("");
         try{
-            const response = await axios.post("http://localhost:3000/${mode}", formData);
+            const response = await axios.post(`http://localhost:3000/${mode}`, formData);
             setPostResponse(response.data.message);
             if(mode === "login") {
                 if(response.data.token) {
                     Cookies.set("jwt-authentication", response.data.token, {sameSite: "strict", expires: 1/24});
+                    navigate("/private");
+                } else {
+                    setPostResponse("Authentication token not found");
                 }
+                
             } else {
-
+                setFormData({
+                    username: "",
+                    password: "",
+                })
             }
         } catch(error) {
             if(axios.isAxiosError<{message: string}>(error)) {
                 setPostResponse(error.response?.data.message ?? "Unable to connect");
             } else {
-                setPostResponse("Something wen wrong.");
+                setPostResponse("Something went wrong.");
             }
         } finally {
             setLoading(false);
         }
     }
-
+    return {formData, postResponse, loading, handleOnChange, handleOnSubmit};
 }
